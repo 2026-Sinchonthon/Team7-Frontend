@@ -104,11 +104,30 @@ const detailResponse = (g: GroupBuyDetail) =>
 const notFound = () =>
   HttpResponse.json({ message: '공구를 찾을 수 없어요.' }, { status: 404 })
 
+/** storeId → 가게명 (사장 회원 정보에서) */
+const storeNameOf = (storeId: number) =>
+  members.find((m) => m.storeId === storeId)?.storeName ?? '가게'
+
+/**
+ * 사장이 만든 모집 슬롯을 학생 홈 카드(Recruitment)로 변환.
+ * groupbuy id(1,2,3…)와 겹치지 않게 slotId 에 오프셋을 더한다.
+ */
+const SLOT_RECRUITMENT_OFFSET = 10000
+const slotToRecruitment = (s: OwnerSlot) => ({
+  recruitmentId: SLOT_RECRUITMENT_OFFSET + s.slotId,
+  restaurantId: s.storeId,
+  restaurantName: storeNameOf(s.storeId),
+  imageUrl: undefined,
+  participantCount: s.currentParticipantCount,
+  targetParticipantCount: s.targetParticipantCount,
+  orderDeadlineAt: s.deadlineAt,
+})
+
 export const handlers = [
-  // 홈 화면 공구 카드 목록
+  // 홈 화면 공구 카드 목록 (기존 목 공구 + 사장이 만든 모집 중 슬롯)
   http.get('/api/v1/recruitments', () =>
-    envelopeOk(
-      store
+    envelopeOk([
+      ...store
         .filter((g) => g.status === 'OPEN')
         .map((g) => ({
           recruitmentId: Number(g.id),
@@ -119,11 +138,32 @@ export const handlers = [
           targetParticipantCount: g.capacity,
           orderDeadlineAt: g.deadline,
         })),
-    ),
+      ...ownerSlots
+        .filter((s) => s.status === 'RECRUITING')
+        .map(slotToRecruitment),
+    ]),
   ),
 
   // 가게 상세 조회 (메인 카드 클릭 시)
   http.get('/api/v1/recruitments/:recruitmentId', ({ params }) => {
+    const id = Number(params.recruitmentId)
+
+    // 사장이 만든 슬롯에서 온 카드
+    if (id >= SLOT_RECRUITMENT_OFFSET) {
+      const slot = ownerSlots.find(
+        (s) => s.slotId === id - SLOT_RECRUITMENT_OFFSET,
+      )
+      if (!slot) {
+        return envelopeFail(404, 'RECRUITMENT404', '가게를 찾을 수 없어요.')
+      }
+      return envelopeOk({
+        recruitmentId: id,
+        storeName: storeNameOf(slot.storeId),
+        description: slot.content,
+        menus: [], // 슬롯에는 메뉴 정보가 없음
+      })
+    }
+
     const found = store.find((g) => g.id === params.recruitmentId)
     if (!found) {
       return envelopeFail(404, 'RECRUITMENT404', '가게를 찾을 수 없어요.')
