@@ -4,7 +4,8 @@ import { env } from '@/lib/env'
 import { useAuthStore } from '@/stores/authStore'
 
 export const api = axios.create({
-  baseURL: env.apiBaseUrl,
+  // 목을 켠 배포에서는 같은 오리진('/api')으로 요청해 MSW 서비스워커가 가로채도록 한다.
+  baseURL: env.useMock ? '/api' : env.apiBaseUrl,
   timeout: 10_000,
   headers: { 'Content-Type': 'application/json' },
   // 세션 쿠키 기반 인증 (로그인 응답에 토큰이 없음)

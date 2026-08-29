@@ -7,6 +7,12 @@ export const env = {
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL || '/api',
   isDev: import.meta.env.DEV,
   isProd: import.meta.env.PROD,
-  /** 개발 중 백엔드 없이 MSW 목 데이터를 사용할지 (기본: 개발 환경에서 on) */
-  useMock: import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK !== 'false',
+  /**
+   * MSW 목 데이터 사용 여부.
+   * - `VITE_ENABLE_MOCK=true` 이면 배포(프로덕션 빌드)에서도 목을 켠다 (백엔드 없이 데모).
+   * - 개발 모드에서는 `VITE_ENABLE_MOCK=false` 로 명시하지 않는 한 기본 on.
+   */
+  useMock:
+    import.meta.env.VITE_ENABLE_MOCK === 'true' ||
+    (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCK !== 'false'),
 } as const
