@@ -85,6 +85,96 @@ export interface GroupBuyParticipant {
   joinedAt: string
 }
 
+/** 가게 상세 메뉴 항목 */
+export interface RecruitmentMenu {
+  menuId: number
+  name: string
+  /** 메뉴 가격 (원) */
+  price: number
+}
+
+/** 가게 상세 (GET /api/v1/recruitments/{recruitmentId}) */
+export interface RecruitmentDetail {
+  recruitmentId: number
+  storeName: string
+  /** 가게 소개 */
+  description: string
+  menus: RecruitmentMenu[]
+}
+
+/** 임시 주문 요청 항목 (POST /api/v1/recruitments/{id}/draft-orders) */
+export interface DraftOrderItem {
+  menuId: number
+  /** 수량 (1 이상) */
+  quantity: number
+}
+
+/** 임시 주문 결과의 메뉴 항목 (서버가 계산) */
+export interface DraftOrderLine {
+  menuName: string
+  /** 단가 (원) */
+  unitPrice: number
+  quantity: number
+}
+
+/** 임시 주문 생성 결과 */
+export interface DraftOrder {
+  /** 주문 확인 화면에서 선택 저장 시 사용 */
+  draftOrderId: number
+  storeName: string
+  /** 주문 번호 영역에 표시 */
+  orderNumber: string
+  status: string
+  /** 선택 메뉴 총액 (원) */
+  totalAmount: number
+  items: DraftOrderLine[]
+}
+
+/** 홈 화면 공구 카드 (GET /api/v1/recruitments) */
+export interface Recruitment {
+  /** 모집글 ID — 상세 조회에 사용 */
+  recruitmentId: number
+  restaurantId: number
+  restaurantName: string
+  /** 가게 이미지 URL (선택 — 없으면 플레이스홀더) */
+  imageUrl?: string
+  participantCount: number
+  targetParticipantCount: number
+  /** 주문 마감 시간 (ISO) */
+  orderDeadlineAt: string
+}
+
+/** 모집 슬롯 상태 (RECRUITING 외 값은 백엔드 확정 전 — 문자열 허용) */
+export type SlotStatus = 'RECRUITING' | (string & {})
+
+/** 픽업 장소 코드 (학교 정문 등 — 백엔드 확정 전, 문자열 허용) */
+export type PickupLocation = 'YONSEI_MAIN_GATE' | (string & {})
+
+/**
+ * 사장 홈 - 진행 중인 모집 슬롯 카드
+ * GET /api/v1/owner/stores/{storeId}/slots
+ */
+export interface OwnerSlot {
+  slotId: number
+  storeId: number
+  title: string
+  content: string
+  targetParticipantCount: number
+  currentParticipantCount: number
+  /** 할인율 (%) */
+  discountRate: number
+  pickupLocation: PickupLocation
+  /** 픽업 시각 (ISO, 초 단위) */
+  pickupAt: string
+  /** 모집 마감 시각 (ISO) */
+  deadlineAt: string
+  status: SlotStatus
+  /** 목 전용: 주문 요약 "뿌링클 외 2개" (실제 API 미제공) */
+  orderSummary?: string
+  /** 목 전용: 주문 총액 (원) (실제 API 미제공) */
+  totalAmount?: number
+}
+
 export type OrderStatus =
   | 'REQUESTED' // 요청 대기 중
   | 'ACCEPTED' // 요청 수락됨

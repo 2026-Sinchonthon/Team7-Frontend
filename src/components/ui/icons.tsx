@@ -211,6 +211,97 @@ export function PlusIcon(props: IconProps) {
   )
 }
 
+export function MenuBookIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M12 6.5C10.5 5 8 4.5 4 4.7V18c4-.2 6.5.3 8 1.8 1.5-1.5 4-2 8-1.8V4.7c-4-.2-6.5.3-8 1.8Z" />
+      <path d="M12 6.5v13" />
+    </svg>
+  )
+}
+
+export function ChatBubbleIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M4 5h16v11H8l-4 3.5Z" />
+      <path d="M8 9h8M8 12.5h5" />
+    </svg>
+  )
+}
+
+export function StorefrontIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M4 10v9h16v-9" />
+      <path d="M3 6.5 4.5 4h15L21 6.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z" />
+      <path d="M10 19v-4h4v4" />
+    </svg>
+  )
+}
+
+export function ClipboardPenIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M9 4h6v3H9z" />
+      <path d="M15 5.5h3V20H6V5.5h3" />
+      <path d="m14.5 11-4 4-.5 2.2 2.2-.5 4-4a1.3 1.3 0 0 0-1.7-1.7Z" />
+    </svg>
+  )
+}
+
+export function ScaleIcon(props: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...props}
+    >
+      <path d="M12 4v16M7 20h10M4 8h16l-3 6a3 3 0 0 1-6 0M20 8l-3 6M4 8l3 6a3 3 0 0 0 6 0M4 8l3-2 5 1 5-1 3 2" />
+    </svg>
+  )
+}
+
 export function ChevronLeftIcon(props: IconProps) {
   return (
     <svg

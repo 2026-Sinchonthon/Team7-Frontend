@@ -18,6 +18,18 @@ export function formatRemaining(deadlineIso: string, now = Date.now()): string {
   return `${minutes}분`
 }
 
+/** 마감까지 남은 시간을 "00:16:59" (HH:MM:SS) 형태로 반환. 지난 경우 "00:00:00" */
+export function formatCountdown(deadlineIso: string, now = Date.now()): string {
+  const totalSec = Math.max(
+    0,
+    Math.floor((new Date(deadlineIso).getTime() - now) / 1000),
+  )
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(Math.floor(totalSec / 3600))}:${pad(
+    Math.floor((totalSec % 3600) / 60),
+  )}:${pad(totalSec % 60)}`
+}
+
 /** 이름/닉네임을 첫 글자만 남기고 마스킹 ("정민수" → "정**") */
 export function maskName(name: string): string {
   const [first] = [...name]

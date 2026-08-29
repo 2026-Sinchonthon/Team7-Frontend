@@ -5,7 +5,14 @@ import { Button } from '@/components/ui/Button'
 import { useAuthStore } from '@/stores/authStore'
 
 export function MyPage() {
-  const { isAuthenticated, user, clearAuth } = useAuthStore()
+  const { isAuthenticated, member, clearAuth } = useAuthStore()
+
+  const roleLabel =
+    member?.role === 'STORE'
+      ? '사장님'
+      : member?.role === 'STUDENT'
+        ? '대학생'
+        : ''
 
   return (
     <div className="flex-1">
@@ -15,8 +22,8 @@ export function MyPage() {
         {isAuthenticated ? (
           <div className="flex items-center justify-between rounded-2xl border border-card-border p-4">
             <div>
-              <p className="font-bold text-ink">{user?.nickname}</p>
-              <p className="text-sm text-ink-soft">{user?.email}</p>
+              <p className="font-bold text-ink">{member?.loginId}</p>
+              <p className="text-sm text-ink-soft">{roleLabel}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={clearAuth}>
               로그아웃

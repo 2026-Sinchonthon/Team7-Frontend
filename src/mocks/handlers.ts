@@ -1,20 +1,73 @@
 import { http, HttpResponse } from 'msw'
 
+import {
+  ALLOWED_UNIVERSITIES,
+  type LoginPayload,
+  type StoreSignupPayload,
+  type StudentSignupPayload,
+} from '@/features/auth/api'
+import type { MemberRole } from '@/stores/authStore'
 import type {
   GroupBuy,
   GroupBuyDetail,
   GroupBuyStatus,
   MyOrder,
   OrderItem,
+  OwnerSlot,
   Paginated,
   User,
 } from '@/types'
 
-import { mockGroupBuys, mockOrders } from './data'
+import { mockGroupBuys, mockOrders, mockOwnerSlots } from './data'
 
 /** 인메모리 저장소 (새로고침하면 초기화) */
 const store: GroupBuyDetail[] = mockGroupBuys.map((g) => ({ ...g }))
 const orders: MyOrder[] = mockOrders.map((o) => ({ ...o }))
+const ownerSlots: OwnerSlot[] = mockOwnerSlots.map((s) => ({ ...s }))
+
+interface MockMember {
+  memberId: number
+  loginId: string
+  password: string
+  role: MemberRole
+  storeId?: number
+  storeName?: string
+  university?: string
+  nickname?: string
+  phoneNumber?: string
+}
+
+const members: MockMember[] = [
+  {
+    memberId: 1,
+    loginId: 'student1',
+    password: 'test1234',
+    role: 'STUDENT',
+    university: '연세대학교',
+    nickname: '배고픈현우',
+  },
+  {
+    memberId: 2,
+    loginId: 'store1',
+    password: 'test1234',
+    role: 'STORE',
+    storeId: 1,
+    storeName: '환한식당',
+  },
+]
+
+const envelopeOk = (result?: unknown) =>
+  HttpResponse.json({
+    isSuccess: true,
+    code: 'COMMON200',
+    message: '요청이 성공했습니다.',
+    ...(result === undefined ? {} : { result }),
+  })
+
+const envelopeFail = (status: number, code: string, message: string) =>
+  HttpResponse.json({ isSuccess: false, code, message }, { status })
+
+const pad = (n: number) => String(n).padStart(2, '0')
 
 const orderSummary = (items: OrderItem[] = []): string => {
   if (items.length === 0) return '주문 1건'
@@ -52,6 +105,196 @@ const notFound = () =>
   HttpResponse.json({ message: '공구를 찾을 수 없어요.' }, { status: 404 })
 
 export const handlers = [
+  // 홈 화면 공구 카드 목록
+  http.get('/api/v1/recruitments', () =>
+    envelopeOk(
+      store
+        .filter((g) => g.status === 'OPEN')
+        .map((g) => ({
+          recruitmentId: Number(g.id),
+          restaurantId: Number(g.id) + 100,
+          restaurantName: g.storeName,
+          imageUrl: g.storeImageUrl,
+          participantCount: g.participantCount,
+          targetParticipantCount: g.capacity,
+          orderDeadlineAt: g.deadline,
+        })),
+    ),
+  ),
+
+  // 가게 상세 조회 (메인 카드 클릭 시)
+  http.get('/api/v1/recruitments/:recruitmentId', ({ params }) => {
+    const found = store.find((g) => g.id === params.recruitmentId)
+    if (!found) {
+      return envelopeFail(404, 'RECRUITMENT404', '가게를 찾을 수 없어요.')
+    }
+    return envelopeOk({
+      recruitmentId: Number(found.id),
+      storeName: found.storeName,
+      description: found.storeDescription,
+      menus: found.menu.map((m) => ({
+        menuId: Number(m.id.replace(/\D/g, '')),
+        name: m.name,
+        price: m.price,
+      })),
+    })
+  }),
+
+  // 임시 주문 생성 ('주문 확정하기' 클릭 시)
+  http.post(
+    '/api/v1/recruitments/:recruitmentId/draft-orders',
+    async ({ params, request }) => {
+      if (!request.headers.get('X-Member-Id')) {
+        return envelopeFail(401, 'MEMBER401', '로그인이 필요합니다.')
+      }
+      const found = store.find((g) => g.id === params.recruitmentId)
+      if (!found) {
+        return envelopeFail(404, 'RECRUITMENT404', '가게를 찾을 수 없어요.')
+      }
+
+      const body = (await request.json()) as {
+        items?: { menuId: number; quantity: number }[]
+      }
+      const items = body.items ?? []
+      if (
+        items.length === 0 ||
+        items.some((it) => !it.menuId || !(it.quantity >= 1))
+      ) {
+        return envelopeFail(400, 'COMMON400', '메뉴를 1개 이상 선택해주세요.')
+      }
+
+      const lines = items.map((it) => {
+        const menu = found.menu.find(
+          (m) => Number(m.id.replace(/\D/g, '')) === it.menuId,
+        )
+        return {
+          menuName: menu?.name ?? '알 수 없는 메뉴',
+          unitPrice: menu?.price ?? 0,
+          quantity: it.quantity,
+        }
+      })
+      const draftOrderId = Math.floor(Math.random() * 1000)
+
+      return envelopeOk({
+        draftOrderId,
+        storeName: found.storeName,
+        orderNumber: `DRAFT-${draftOrderId}`,
+        status: 'DRAFT',
+        totalAmount: lines.reduce(
+          (sum, l) => sum + l.unitPrice * l.quantity,
+          0,
+        ),
+        items: lines,
+      })
+    },
+  ),
+
+  // 사장 홈 - 진행 중인 모집 슬롯 목록
+  http.get('/api/v1/owner/stores/:storeId/slots', ({ request, params }) => {
+    if (!request.headers.get('X-Member-Id')) {
+      return envelopeFail(401, 'MEMBER401', '로그인이 필요합니다.')
+    }
+    const storeId = Number(params.storeId)
+    return envelopeOk(ownerSlots.filter((s) => s.storeId === storeId))
+  }),
+
+  // 사장 - 모집 슬롯 추가 ('공고 추가하기')
+  http.post(
+    '/api/v1/owner/stores/:storeId/slots',
+    async ({ request, params }) => {
+      if (!request.headers.get('X-Member-Id')) {
+        return envelopeFail(401, 'MEMBER401', '로그인이 필요합니다.')
+      }
+      const body = (await request.json()) as {
+        title?: string
+        content?: string
+        targetParticipantCount?: number
+        discountRate?: number
+        pickupLocation?: string
+        pickupAt?: string
+      }
+      if (
+        !body.title ||
+        !body.content ||
+        !body.targetParticipantCount ||
+        !body.pickupLocation ||
+        !body.pickupAt
+      ) {
+        return envelopeFail(400, 'COMMON400', '필수 항목을 모두 입력해주세요.')
+      }
+
+      // "yyyy-MM-ddTHH:mm:ss" (한국 시간) 을 로컬 시각으로 파싱
+      const pickupAt = new Date(body.pickupAt)
+      if (Number.isNaN(pickupAt.getTime())) {
+        return envelopeFail(
+          400,
+          'SLOT_TIME_INVALID',
+          '수령 시간 형식이 올바르지 않습니다.',
+        )
+      }
+      const minute = pickupAt.getMinutes()
+      if (minute !== 0 && minute !== 30) {
+        return envelopeFail(
+          400,
+          'SLOT_TIME_UNIT',
+          '수령 시간은 00분 또는 30분만 선택할 수 있습니다.',
+        )
+      }
+      if (pickupAt.getTime() < Date.now() + 30 * 60 * 1000) {
+        return envelopeFail(
+          400,
+          'SLOT_TIME_TOO_SOON',
+          '현재 시각으로부터 30분 이후 시간만 선택할 수 있습니다.',
+        )
+      }
+
+      // 마감 = 수령 30분 전 (서버가 계산)
+      const deadlineAt = new Date(pickupAt.getTime() - 30 * 60 * 1000)
+      const localIso = (d: Date) =>
+        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(
+          d.getHours(),
+        )}:${pad(d.getMinutes())}:00`
+
+      const slot: OwnerSlot = {
+        slotId: Math.max(0, ...ownerSlots.map((s) => s.slotId)) + 1,
+        storeId: Number(params.storeId),
+        title: body.title,
+        content: body.content,
+        targetParticipantCount: body.targetParticipantCount,
+        currentParticipantCount: 0,
+        discountRate: body.discountRate ?? 0,
+        pickupLocation: body.pickupLocation,
+        pickupAt: body.pickupAt,
+        deadlineAt: localIso(deadlineAt),
+        status: 'RECRUITING',
+      }
+      ownerSlots.unshift(slot)
+      return HttpResponse.json(
+        {
+          isSuccess: true,
+          success: true,
+          code: 'COMMON201',
+          message: '리소스가 생성되었습니다.',
+          result: slot,
+        },
+        { status: 201 },
+      )
+    },
+  ),
+
+  // 모집 슬롯(공동 주문) 취소 — 엔드포인트 미확정(추정)
+  http.post('/api/v1/owner/slots/:slotId/cancel', ({ request, params }) => {
+    if (!request.headers.get('X-Member-Id')) {
+      return envelopeFail(401, 'MEMBER401', '로그인이 필요합니다.')
+    }
+    const idx = ownerSlots.findIndex((s) => s.slotId === Number(params.slotId))
+    if (idx === -1) {
+      return envelopeFail(404, 'SLOT404', '모집 슬롯을 찾을 수 없어요.')
+    }
+    ownerSlots.splice(idx, 1)
+    return envelopeOk()
+  }),
+
   http.get('/api/group-buys', ({ request }) => {
     const url = new URL(request.url)
     const status = url.searchParams.get('status') as GroupBuyStatus | null
@@ -228,20 +471,82 @@ export const handlers = [
     return detailResponse(found)
   }),
 
-  http.post('/api/auth/login', () =>
-    HttpResponse.json({ user: currentUser, accessToken: 'mock-access-token' }),
-  ),
-
-  http.post('/api/auth/signup', async ({ request }) => {
-    const { nickname = '새친구', email = '' } = (await request.json()) as {
-      nickname?: string
-      email?: string
+  http.post('/api/members/signup/store', async ({ request }) => {
+    const body = (await request.json()) as Partial<StoreSignupPayload>
+    if (
+      !body.storeName ||
+      !body.loginId ||
+      !body.password ||
+      !body.phoneNumber
+    ) {
+      return envelopeFail(400, 'COMMON400', '필수 항목을 모두 입력해주세요.')
     }
-    return HttpResponse.json({
-      user: { ...currentUser, nickname, email },
-      accessToken: 'mock-access-token',
+    if (members.some((m) => m.loginId === body.loginId)) {
+      return envelopeFail(409, 'MEMBER409', '이미 사용 중인 아이디입니다.')
+    }
+    members.push({
+      memberId: members.length + 1,
+      loginId: body.loginId,
+      password: body.password,
+      role: 'STORE',
+      storeId: members.length + 1,
+      storeName: body.storeName,
+      phoneNumber: body.phoneNumber,
     })
+    return envelopeOk()
   }),
 
-  http.get('/api/auth/me', () => HttpResponse.json(currentUser)),
+  http.post('/api/members/signup/student', async ({ request }) => {
+    const body = (await request.json()) as Partial<StudentSignupPayload>
+    if (
+      !body.university ||
+      !body.nickname ||
+      !body.loginId ||
+      !body.password ||
+      !body.phoneNumber
+    ) {
+      return envelopeFail(400, 'COMMON400', '필수 항목을 모두 입력해주세요.')
+    }
+    if (
+      !(ALLOWED_UNIVERSITIES as readonly string[]).includes(body.university)
+    ) {
+      return envelopeFail(400, 'COMMON400', '허용되지 않은 대학교입니다.')
+    }
+    if (members.some((m) => m.loginId === body.loginId)) {
+      return envelopeFail(409, 'MEMBER409', '이미 사용 중인 아이디입니다.')
+    }
+    members.push({
+      memberId: members.length + 1,
+      loginId: body.loginId,
+      password: body.password,
+      role: 'STUDENT',
+      university: body.university,
+      nickname: body.nickname,
+      phoneNumber: body.phoneNumber,
+    })
+    return envelopeOk()
+  }),
+
+  http.post('/api/members/login', async ({ request }) => {
+    const body = (await request.json()) as Partial<LoginPayload>
+    const found = members.find(
+      (m) => m.loginId === body.loginId && m.password === body.password,
+    )
+    if (!found) {
+      return envelopeFail(
+        401,
+        'MEMBER401',
+        '아이디 또는 비밀번호가 올바르지 않습니다.',
+      )
+    }
+    return envelopeOk({
+      memberId: found.memberId,
+      loginId: found.loginId,
+      role: found.role,
+      redirectPath: found.role === 'STORE' ? '/store' : '/student',
+      ...(found.role === 'STORE'
+        ? { storeId: found.storeId, storeName: found.storeName }
+        : {}),
+    })
+  }),
 ]

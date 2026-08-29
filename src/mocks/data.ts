@@ -1,4 +1,4 @@
-import type { GroupBuyDetail, MyOrder } from '@/types'
+import type { GroupBuyDetail, MyOrder, OwnerSlot } from '@/types'
 
 const hoursFromNow = (h: number) =>
   new Date(Date.now() + h * 60 * 60 * 1000).toISOString()
@@ -8,7 +8,7 @@ const img = (seed: string) => `https://picsum.photos/seed/${seed}/800/480`
 
 export const mockGroupBuys: GroupBuyDetail[] = [
   {
-    id: 'gb-1',
+    id: '1',
     title: '환한식당 백반 같이 시켜요',
     storeName: '환한식당',
     category: '한식 · 백반',
@@ -63,7 +63,7 @@ export const mockGroupBuys: GroupBuyDetail[] = [
     ],
   },
   {
-    id: 'gb-2',
+    id: '2',
     title: '이대 아우어베이커리 디저트 공구 🥐',
     storeName: '아우어베이커리 이대점',
     category: '카페 · 디저트',
@@ -123,7 +123,7 @@ export const mockGroupBuys: GroupBuyDetail[] = [
     ],
   },
   {
-    id: 'gb-3',
+    id: '3',
     title: '연대 앞 마라탕 3인 모집',
     storeName: '탕화쿵푸마라탕 연대점',
     category: '중식 · 마라',
@@ -162,13 +162,49 @@ export const mockGroupBuys: GroupBuyDetail[] = [
   },
 ]
 
+const minutesFromNow = (m: number) =>
+  new Date(Date.now() + m * 60 * 1000).toISOString()
+
+/** 사장 홈 - 진행 중인 모집 슬롯 (GET /api/v1/owner/stores/{storeId}/slots) */
+export const mockOwnerSlots: OwnerSlot[] = [
+  {
+    slotId: 1,
+    storeId: 1,
+    title: '뿌링클 공동주문',
+    content: '함께 주문할 학생을 모집합니다.',
+    targetParticipantCount: 4,
+    currentParticipantCount: 4,
+    discountRate: 10,
+    pickupLocation: 'SOGANG_MAIN_GATE',
+    pickupAt: minutesFromNow(60).slice(0, 19),
+    deadlineAt: minutesFromNow(-1),
+    status: 'CONFIRMED',
+    // 주문 요약/금액은 실제 목록 API에 없어 목 데이터로만 채웁니다.
+    orderSummary: '뿌링클 외 2개',
+    totalAmount: 17000,
+  },
+  {
+    slotId: 2,
+    storeId: 1,
+    title: '점심 한식 공동주문',
+    content: '함께 주문할 학생을 모집합니다.',
+    targetParticipantCount: 4,
+    currentParticipantCount: 2,
+    discountRate: 10,
+    pickupLocation: 'YONSEI_MAIN_GATE',
+    pickupAt: minutesFromNow(90).slice(0, 19),
+    deadlineAt: minutesFromNow(17),
+    status: 'RECRUITING',
+  },
+]
+
 const minutesAgo = (m: number) =>
   new Date(Date.now() - m * 60 * 1000).toISOString()
 
 export const mockOrders: MyOrder[] = [
   {
     id: 'o-1',
-    groupBuyId: 'gb-1',
+    groupBuyId: '1',
     storeName: '환한식당',
     summary: '제육볶음 백반 외 2개',
     amount: 17000,
@@ -177,7 +213,7 @@ export const mockOrders: MyOrder[] = [
   },
   {
     id: 'o-2',
-    groupBuyId: 'gb-2',
+    groupBuyId: '2',
     storeName: '아우어베이커리 이대점',
     summary: '크루아상 외 1개',
     amount: 12300,
@@ -186,7 +222,7 @@ export const mockOrders: MyOrder[] = [
   },
   {
     id: 'o-3',
-    groupBuyId: 'gb-3',
+    groupBuyId: '3',
     storeName: '탕화쿵푸마라탕 연대점',
     summary: '마라탕 (2단계)',
     amount: 9900,

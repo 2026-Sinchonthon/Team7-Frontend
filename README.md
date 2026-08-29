@@ -49,8 +49,9 @@ src/
 │  └─ ui/         # Button, Spinner, StatusBadge, icons 등 공용 UI
 ├─ features/      # 도메인 단위 모듈 (api + react-query 훅 + 전용 컴포넌트)
 │  ├─ auth/
-│  ├─ groupbuy/   # GroupBuyCard 등
-│  └─ order/      # OrderCard, 주문 내역 조회
+│  ├─ groupbuy/     # 공구 상세/메뉴/생성 (임시 목록 GroupBuyCard 포함)
+│  ├─ order/        # OrderCard, 주문 내역 조회
+│  └─ recruitment/  # 홈 화면 공구 카드 (GET /api/v1/recruitments)
 ├─ hooks/         # 공용 커스텀 훅
 ├─ lib/           # env, queryClient, 포맷 유틸(formatWon/formatRemaining), cn
 ├─ mocks/         # MSW 워커 · 핸들러 · 샘플 데이터
@@ -71,23 +72,38 @@ src/
 - 서버 데이터 접근은 `features/<domain>/api.ts` 에 함수로 정의하고,
   컴포넌트에서는 `features/<domain>/queries.ts` 의 react-query 훅만 사용합니다.
 - 쿼리 키는 각 도메인의 `*Keys` 객체로 관리합니다.
-- 인증 토큰은 `useAuthStore` 에 저장되며 axios 요청 인터셉터가 자동으로 주입합니다.
-  401 응답 시 스토어가 초기화됩니다.
+- 서버 응답은 공통 봉투 `{ isSuccess, code, message, result }` 형태. axios 응답
+  인터셉터가 `isSuccess: false` / HTTP 4xx 를 `ApiError`(`message`, `code`, `status`)
+  로 정규화합니다.
+- 인증은 세션 쿠키 기반(`withCredentials: true`, 로그인 응답에 토큰 없음).
+  로그인 결과(`memberId`/`loginId`/`role`)는 `useAuthStore` 에 저장·persist,
+  401 응답 시 초기화됩니다.
+
+### 인증 API (`src/features/auth`)
+
+| 훅                   | 엔드포인트                     | 비고                                                                         |
+| -------------------- | ------------------------------ | ---------------------------------------------------------------------------- |
+| `useStoreSignup()`   | `POST /members/signup/store`   | `{ storeName, loginId, password }`                                           |
+| `useStudentSignup()` | `POST /members/signup/student` | `{ university, nickname, loginId, password }` · `ALLOWED_UNIVERSITIES`       |
+| `useLogin()`         | `POST /members/login`          | 성공 시 `useAuthStore` 갱신, `result.redirectPath`(`/store`·`/student`) 반환 |
+
+MSW 목 계정: `student1 / test1234` (STUDENT), `store1 / test1234` (STORE).
 
 ## 라우트
 
-| 경로                    | 페이지                                   | 인증 | 상태                |
-| ----------------------- | ---------------------------------------- | ---- | ------------------- |
-| `/`                     | 홈 — 지역 헤더 + 검색 + 공구 카드 리스트 | -    | 시안 기준 구현 완료 |
-| `/orders`               | 주문 내역 — 내 주문 목록 + 진행 상태     | -    | 시안 기준 구현 완료 |
-| `/orders/:orderId`      | 상세 주문 조회 (결제 화면, 읽기 전용)    | -    | 시안 기준 구현 완료 |
-| `/my`                   | 마이페이지 (하단 탭)                     | -    | 스텁 (다음 시안)    |
-| `/search`               | 검색                                     | -    | 스텁 (다음 시안)    |
-| `/group-buys`           | 공구 목록 · 상태 필터                    | -    | 임시                |
-| `/group-buys/:id`       | 가게 소개 + 메뉴 선택 + 단체 주문 확정   | -    | 시안 기준 구현 완료 |
-| `/group-buys/:id/order` | 단체 주문 내역 확인 + 결제하기           | -    | 시안 기준 구현 완료 |
-| `/group-buys/new`       | 공구 생성                                | 필요 | 임시                |
-| `/login`                | 로그인                                   | -    | 임시                |
+| 경로                    | 페이지                                    | 인증 | 상태                |
+| ----------------------- | ----------------------------------------- | ---- | ------------------- |
+| `/`                     | 홈 — `GET /api/v1/recruitments` 공구 카드 | -    | 시안 기준 구현 완료 |
+| `/orders`               | 주문 내역 — 내 주문 목록 + 진행 상태      | -    | 시안 기준 구현 완료 |
+| `/orders/:orderId`      | 상세 주문 조회 (결제 화면, 읽기 전용)     | -    | 시안 기준 구현 완료 |
+| `/my`                   | 마이페이지 (하단 탭)                      | -    | 스텁 (다음 시안)    |
+| `/search`               | 검색                                      | -    | 스텁 (다음 시안)    |
+| `/group-buys`           | 공구 목록 · 상태 필터                     | -    | 임시                |
+| `/group-buys/:id`       | 가게 소개 + 메뉴 선택 + 단체 주문 확정    | -    | 시안 기준 구현 완료 |
+| `/group-buys/:id/order` | 단체 주문 내역 확인 + 결제하기            | -    | 시안 기준 구현 완료 |
+| `/group-buys/new`       | 공구 생성                                 | 필요 | 임시                |
+| `/login`                | 로그인                                    | -    | 임시                |
+| `/store`                | 사장 홈 — 전체 메뉴 + 진행 중인 공동 주문 | -    | 시안 기준 구현 완료 |
 
 > "임시" 화면은 초기 세팅 시 만든 뼈대입니다. 각 화면의 Figma 시안이 나오면
 > 시안 기준으로 다시 구현합니다.

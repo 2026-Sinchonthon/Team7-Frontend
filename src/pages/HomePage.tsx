@@ -3,15 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { HomeHeader } from '@/components/layout/HomeHeader'
 import { PageLoader } from '@/components/ui/Spinner'
 import { SearchIcon } from '@/components/ui/icons'
-import { GroupBuyCard } from '@/features/groupbuy/GroupBuyCard'
-import { useGroupBuyList } from '@/features/groupbuy/queries'
+import { RecruitmentCard } from '@/features/recruitment/RecruitmentCard'
+import { useRecruitments } from '@/features/recruitment/queries'
 
 export function HomePage() {
   const navigate = useNavigate()
-  const { data, isLoading, isError } = useGroupBuyList({
-    status: 'OPEN',
-    size: 20,
-  })
+  const { data, isLoading, isError } = useRecruitments()
 
   return (
     <div className="flex flex-1 flex-col">
@@ -37,11 +34,14 @@ export function HomePage() {
           </p>
         )}
 
-        {data?.items.map((groupBuy) => (
-          <GroupBuyCard key={groupBuy.id} groupBuy={groupBuy} />
+        {data?.map((recruitment) => (
+          <RecruitmentCard
+            key={recruitment.recruitmentId}
+            recruitment={recruitment}
+          />
         ))}
 
-        {data && data.items.length === 0 && (
+        {data && data.length === 0 && (
           <p className="py-16 text-center text-sm text-gray-400">
             내 주변에 열린 공구가 없어요.
           </p>

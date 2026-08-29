@@ -1,32 +1,37 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import type { User } from '@/types'
+export type MemberRole = 'STORE' | 'STUDENT'
+
+export interface AuthMember {
+  memberId: number
+  loginId: string
+  role: MemberRole
+  /** STORE 회원일 때만 — 로그인 응답에 포함 */
+  storeId?: number
+  /** STORE 회원일 때만 — 사장 홈 헤더에 표시 */
+  storeName?: string
+}
 
 interface AuthState {
-  user: User | null
-  accessToken: string | null
+  member: AuthMember | null
   isAuthenticated: boolean
-  setAuth: (payload: { user: User; accessToken: string }) => void
+  setAuth: (member: AuthMember) => void
   clearAuth: () => void
 }
 
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      user: null,
-      accessToken: null,
+      member: null,
       isAuthenticated: false,
-      setAuth: ({ user, accessToken }) =>
-        set({ user, accessToken, isAuthenticated: true }),
-      clearAuth: () =>
-        set({ user: null, accessToken: null, isAuthenticated: false }),
+      setAuth: (member) => set({ member, isAuthenticated: true }),
+      clearAuth: () => set({ member: null, isAuthenticated: false }),
     }),
     {
       name: 'sinchonton-auth',
       partialize: (state) => ({
-        user: state.user,
-        accessToken: state.accessToken,
+        member: state.member,
         isAuthenticated: state.isAuthenticated,
       }),
     },
