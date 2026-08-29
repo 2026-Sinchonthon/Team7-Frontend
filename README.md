@@ -128,3 +128,6 @@ MSW 목 계정: `student1 / test1234` (STUDENT), `store1 / test1234` (STORE).
 
 API 응답 형태는 `src/features/*/api.ts` 와 `src/types/index.ts` 의 가정에 맞춰
 정의되어 있습니다. 실제 스펙 확정 후 해당 파일들을 조정하세요.
+
+## 배포 url
+https://team7-frontend-git-main-jasmin0202s-projects.vercel.app/
