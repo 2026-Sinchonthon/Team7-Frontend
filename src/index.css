@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+@theme {
+  /* 브랜드 (배달 공구 오렌지) */
+  --color-brand-50: #fff3ec;
+  --color-brand-100: #ffe3d3;
+  --color-brand-300: #ffb98f;
+  --color-brand-500: #ff6b2c;
+  --color-brand-600: #e85d1f;
+  --color-brand-700: #c74a13;
+  --color-brand-yellow: #ffb020;
+
+  /* 카드 / 텍스트 */
+  --color-ink: #2b211c;
+  --color-ink-soft: #8a7a6e;
+  --color-card-border: #f0e2d2;
+  --color-track: #f0e2d2;
+
+  /* 칩 / 배지 */
+  --color-chip: #f2f4f8;
+  --color-chip-ink: #3b3d40;
+
+  --font-sans:
+    'Pretendard', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-gray-100 text-gray-900 antialiased;
+}
+
+/* 폼 인풋 공통 스타일 */
+.input {
+  @apply w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500;
+}
