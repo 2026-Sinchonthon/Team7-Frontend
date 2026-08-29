@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/student", "destination": "/index.html" },
+    { "source": "/orders", "destination": "/index.html" },
+    { "source": "/orders/:orderId", "destination": "/index.html" },
+    { "source": "/my", "destination": "/index.html" },
+    { "source": "/store", "destination": "/index.html" },
+    { "source": "/store/recruitments/new", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
+    { "source": "/signup", "destination": "/index.html" },
+    { "source": "/signup/student", "destination": "/index.html" },
+    { "source": "/signup/store", "destination": "/index.html" },
+    { "source": "/search", "destination": "/index.html" },
+    { "source": "/group-buys", "destination": "/index.html" },
+    { "source": "/group-buys/new", "destination": "/index.html" },
+    { "source": "/group-buys/:id", "destination": "/index.html" },
+    { "source": "/group-buys/:id/order", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
