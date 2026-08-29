@@ -17,6 +17,6 @@
     { "source": "/group-buys/new", "destination": "/index.html" },
     { "source": "/group-buys/:id", "destination": "/index.html" },
     { "source": "/group-buys/:id/order", "destination": "/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ]
 }
